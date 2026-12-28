@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>冷凍空調裝修丙級（00100）56 天拿證學習系統</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>❄️ 冷凍空調丙級</h1>
+        <p>00100・每日 30 分鐘考照基地</p>
+      </div>
+
+      <nav class="nav" id="sidebarNav">
+        <button class="nav-btn active" data-view="dashboard">
+          <span>📊 學習總覽</span>
+          <span class="badge primary" id="navProgBadge">0/56</span>
+        </button>
+        <button class="nav-btn" data-view="lesson">
+          <span>📖 今日課程與小考</span>
+          <span class="badge" id="navDayBadge">Day 1</span>
+        </button>
+        <button class="nav-btn" data-view="schedule">
+          <span>📅 56 天完整課表</span>
+        </button>
+        <button class="nav-btn" data-view="animations">
+          <span>🎬 互動動畫館</span>
+        </button>
+        <button class="nav-btn" data-view="practical">
+          <span>🔧 術科三站模擬器</span>
+          <span class="badge warning">丙一~三</span>
+        </button>
+        <button class="nav-btn" data-view="mistakes">
+          <span>📝 自動錯題本</span>
+          <span class="badge danger" id="navMistakeBadge">0</span>
+        </button>
+        <button class="nav-btn" data-view="mock">
+          <span>🏆 模擬總考試</span>
+          <span class="badge success">80題</span>
+        </button>
+      </nav>
+
+      <!-- 30-Minute Daily Study Timer -->
+      <div class="timer-card">
+        <div class="timer-label">每日 30 分鐘專注計時器</div>
+        <div class="timer-display" id="timerDisplay">30:00</div>
+        <div class="timer-actions">
+          <button class="btn sm primary" id="timerToggle">開始</button>
+          <button class="btn sm" id="timerReset">重設</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main View -->
+    <main class="main">
+      <div class="topbar">
+        <h2 id="viewTitle">學習總覽</h2>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button class="btn sm" id="exportProgressBtn" title="下載學習進度備份檔">💾 匯出進度</button>
+          <button class="btn sm" id="importProgressBtn" title="從備份檔還原學習進度">📥 匯入進度</button>
+          <input type="file" id="importFileInput" accept="application/json" style="display:none;" />
+          <button class="btn sm" id="themeToggle">☀️ 淺色模式</button>
+        </div>
+      </div>
+      <div id="viewRoot"></div>
+    </main>
+  </div>
+
+  <script src="data/exam_bank.js"></script>
+  <script src="data/curriculum.js"></script>
+  <script src="components/animations.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
