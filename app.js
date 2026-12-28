@@ -11,6 +11,7 @@
 
   let state = loadState();
   let currentView = "dashboard";
+  let scheduleFilter = "all"; // "all" | "todo" | "done"
 
   // 30-min study timer state
   let timerSeconds = 30 * 60;
@@ -57,6 +58,28 @@
       if (!state.completedDays[String(d)]) return d;
     }
     return 56;
+  }
+
+  function toggleDayComplete(dayNum) {
+    const key = String(dayNum);
+    if (state.completedDays[key]) {
+      delete state.completedDays[key];
+    } else {
+      state.completedDays[key] = {
+        manual: true,
+        score: null,
+        date: new Date().toLocaleDateString("zh-TW")
+      };
+    }
+    saveState();
+  }
+
+  function formatCompletionText(info) {
+    if (!info) return "";
+    if (typeof info.score === "number") {
+      return `✓ 已完成（小考 ${info.score} 分）`;
+    }
+    return "✓ 已勾選完成";
   }
 
   function updateBadges() {
@@ -194,7 +217,7 @@
     const root = document.getElementById("viewRoot");
     if (view === "dashboard") renderDashboard(root);
     else if (view === "lesson") renderLesson(root, state.selectedDay);
-    else if (view === "schedule") renderSchedule(root);
+    else if (view === "schedule") renderSchedule(root, opts.scrollWeek);
     else if (view === "animations") renderAnimationsHub(root);
     else if (view === "practical") renderPracticalHub(root, opts.station || "station1");
     else if (view === "mistakes") renderMistakes(root);
@@ -237,18 +260,19 @@
         </div>
         <div class="card">
           <div style="font-size:12px;color:var(--muted);">目前進度建議</div>
-          <div class="stat-value">Day ${nextDay}</div>
-          <div class="stat-sub">每日 30 分鐘：18 分學習＋8 分小考</div>
+          <div class="stat-value">${doneCount >= 56 ? "全部完成 🎉" : `Day ${nextDay}`}</div>
+          <div class="stat-sub">可照順序或依需求自由跳課勾選</div>
         </div>
       </div>
 
       <div class="grid-2">
         <div class="card">
-          <h3>🚀 繼續今日進度：Day ${nextDay}</h3>
+          <h3>🚀 ${doneCount >= 56 ? "複習課程進度" : `建議下一堂：Day ${nextDay}`}</h3>
           <p style="font-weight:700;margin:4px 0;">${nextObj.title}</p>
           <p style="font-size:13px;color:var(--muted);margin-top:4px;">${nextObj.summary}</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
             <button class="btn primary" id="goToday">開始 Day ${nextDay} 課程與小考 →</button>
+            <button class="btn" id="goSched">📅 56 天課表（自由跳課／勾選）</button>
             <button class="btn" id="goMock">直接體驗模擬總考試</button>
           </div>
         </div>
@@ -265,13 +289,16 @@
       </div>
 
       <div class="card" style="margin-top:16px;">
-        <h3>📅 8 週學習藍圖</h3>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <h3 style="margin:0;">📅 8 週學習藍圖</h3>
+          <span style="font-size:12px;color:var(--muted);">點擊任一週可跳至該週課表自由選課與勾選</span>
+        </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:10px;">
           ${window.CURRICULUM_WEEKS.map(w => {
             const wDays = window.CURRICULUM_DAYS.filter(d => d.week === w.week);
             const wDone = wDays.filter(d => state.completedDays[String(d.day)]).length;
             return `
-              <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px;">
+              <div data-jump-week="${w.week}" style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px;cursor:pointer;transition:border-color 0.15s ease;">
                 <div style="display:flex;justify-content:space-between;font-size:12px;">
                   <span style="color:var(--primary);font-weight:700;">${w.range}</span>
                   <span class="badge ${wDone === 7 ? "success" : ""}">${wDone}/7 天</span>
@@ -286,7 +313,14 @@
     `;
 
     root.querySelector("#goToday").addEventListener("click", () => navigate("lesson", { day: nextDay }));
+    root.querySelector("#goSched").addEventListener("click", () => navigate("schedule"));
     root.querySelector("#goMock").addEventListener("click", () => navigate("mock"));
+    root.querySelectorAll("[data-jump-week]").forEach(el => {
+      el.addEventListener("click", () => {
+        scheduleFilter = "all";
+        navigate("schedule", { scrollWeek: Number(el.dataset.jumpWeek) });
+      });
+    });
     root.querySelectorAll("[data-st]").forEach(b => {
       b.addEventListener("click", () => navigate("practical", { station: b.dataset.st }));
     });
@@ -297,19 +331,39 @@
   // =========================================================================
   function renderLesson(root, dayNum) {
     const day = window.CURRICULUM_DAYS.find(d => d.day === dayNum) || window.CURRICULUM_DAYS[0];
-    const doneInfo = state.completedDays[String(day.day)];
     const questions = (day.quizIds || []).map(getQuestionById).filter(Boolean);
+
+    function getLessonCheckBtnMarkup() {
+      const info = state.completedDays[String(day.day)];
+      if (info) {
+        const label = typeof info.score === "number" ? `已完成（小考 ${info.score} 分）` : "已勾選完成";
+        return `<button type="button" class="btn sm check-pill-btn is-done" id="toggleLessonDoneBtn" title="點擊可取消此堂課的完成標記"><span class="day-check-box">✓</span><span>${label}</span></button>`;
+      }
+      return `<button type="button" class="btn sm check-pill-btn" id="toggleLessonDoneBtn" title="不需依序考試，可直接勾選標記本堂課已完成"><span class="day-check-box"></span><span>勾選本堂已完成</span></button>`;
+    }
+
+    function getDayJumpOptionsMarkup() {
+      return window.CURRICULUM_DAYS.map(d => {
+        const isDone = Boolean(state.completedDays[String(d.day)]);
+        return `<option value="${d.day}" ${d.day === day.day ? "selected" : ""}>${isDone ? "✓ " : "☐ "}Day ${d.day}｜${d.title}</option>`;
+      }).join("");
+    }
 
     root.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
-        <div style="display:flex;gap:8px;align-items:center;">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <button class="btn sm" id="prevDay" ${day.day <= 1 ? "disabled" : ""}>← 上一天</button>
+          <select id="lessonDaySelect" class="day-jump-select" aria-label="快速跳選其他天課程">
+            ${getDayJumpOptionsMarkup()}
+          </select>
+          <button class="btn sm" id="nextDay" ${day.day >= 56 ? "disabled" : ""}>下一天 →</button>
           <span class="badge primary">第 ${day.week} 週</span>
           <span class="badge ${day.type === "總考" ? "danger" : day.type === "週考" ? "warning" : "success"}">${day.type}</span>
-          ${doneInfo ? `<span class="badge success">✓ 已完成（${doneInfo.score} 分）</span>` : ""}
-          <button class="btn sm" id="nextDay" ${day.day >= 56 ? "disabled" : ""}>下一天 →</button>
         </div>
-        <button class="btn sm" id="backSched">回到 56 天課表</button>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span id="lessonDoneMount">${getLessonCheckBtnMarkup()}</span>
+          <button class="btn sm" id="backSched">📅 回到 56 天課表</button>
+        </div>
       </div>
 
       <div class="lesson-layout">
@@ -333,32 +387,57 @@
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
             <h3 style="margin:0;">✍️ 今日隨堂小考（${questions.length} 題）</h3>
-            <span class="badge">80 分過關打卡</span>
+            <span class="badge">80 分自動打卡／亦可上方手動勾選</span>
           </div>
           <div id="dailyQuizMount"></div>
         </div>
       </div>
     `;
 
+    function refreshLessonHeaderState() {
+      const mount = root.querySelector("#lessonDoneMount");
+      if (mount) {
+        mount.innerHTML = getLessonCheckBtnMarkup();
+        mount.querySelector("#toggleLessonDoneBtn").addEventListener("click", () => {
+          toggleDayComplete(day.day);
+          refreshLessonHeaderState();
+        });
+      }
+      const sel = root.querySelector("#lessonDaySelect");
+      if (sel) {
+        sel.innerHTML = getDayJumpOptionsMarkup();
+      }
+    }
+
     window.HVACVisuals.renderByKey(day.animation, root.querySelector("#lessonAnimMount"));
 
     root.querySelector("#prevDay").addEventListener("click", () => navigate("lesson", { day: Math.max(1, day.day - 1) }));
     root.querySelector("#nextDay").addEventListener("click", () => navigate("lesson", { day: Math.min(56, day.day + 1) }));
+    root.querySelector("#lessonDaySelect").addEventListener("change", (e) => {
+      navigate("lesson", { day: Number(e.target.value) });
+    });
     root.querySelector("#backSched").addEventListener("click", () => navigate("schedule"));
+    refreshLessonHeaderState();
 
-    mountQuiz(root.querySelector("#dailyQuizMount"), questions, {
+    const quizMount = root.querySelector("#dailyQuizMount");
+    mountQuiz(quizMount, questions, {
       onSubmit(scorePct) {
         const prev = state.completedDays[String(day.day)];
-        state.completedDays[String(day.day)] = {
-          score: prev ? Math.max(prev.score, scorePct) : scorePct,
-          date: new Date().toLocaleDateString("zh-TW")
-        };
-        saveState();
+        if (scorePct >= 80 || prev) {
+          const prevScore = prev && typeof prev.score === "number" ? prev.score : null;
+          state.completedDays[String(day.day)] = {
+            ...prev,
+            score: prevScore !== null ? Math.max(prevScore, scorePct) : scorePct,
+            date: new Date().toLocaleDateString("zh-TW")
+          };
+          saveState();
+          refreshLessonHeaderState();
+        }
       },
       footerExtra: day.day < 56 ? `<button class="btn primary" id="unlockNextBtn">前往 Day ${day.day + 1} →</button>` : ""
     });
 
-    root.addEventListener("click", e => {
+    quizMount.addEventListener("click", e => {
       if (e.target && e.target.id === "unlockNextBtn") {
         navigate("lesson", { day: day.day + 1 });
       }
@@ -457,12 +536,24 @@
   // =========================================================================
   // VIEW 3: 56-Day Schedule
   // =========================================================================
-  function renderSchedule(root) {
-    root.innerHTML = window.CURRICULUM_WEEKS.map(w => {
-      const days = window.CURRICULUM_DAYS.filter(d => d.week === w.week);
-      const done = days.filter(d => state.completedDays[String(d.day)]).length;
+  function renderSchedule(root, scrollWeek = null) {
+    const totalDone = Object.keys(state.completedDays).length;
+    const totalTodo = 56 - totalDone;
+
+    const weeksHtml = window.CURRICULUM_WEEKS.map(w => {
+      const allWeekDays = window.CURRICULUM_DAYS.filter(d => d.week === w.week);
+      const done = allWeekDays.filter(d => state.completedDays[String(d.day)]).length;
+      const visibleDays = allWeekDays.filter(d => {
+        const isDone = Boolean(state.completedDays[String(d.day)]);
+        if (scheduleFilter === "done") return isDone;
+        if (scheduleFilter === "todo") return !isDone;
+        return true;
+      });
+
+      if (visibleDays.length === 0) return "";
+
       return `
-        <div class="week-block">
+        <div class="week-block" id="schedule-week-${w.week}">
           <div class="week-header">
             <div>
               <strong>${w.title}</strong>
@@ -471,17 +562,30 @@
             <span class="badge ${done === 7 ? "success" : "primary"}">${done} / 7 天完成</span>
           </div>
           <div class="day-grid">
-            ${days.map(d => {
+            ${visibleDays.map(d => {
               const info = state.completedDays[String(d.day)];
+              const isDone = Boolean(info);
               const isCur = d.day === state.selectedDay;
               return `
-                <div class="day-card ${info ? "done" : ""} ${isCur ? "current" : ""}" data-day="${d.day}">
+                <div class="day-card ${isDone ? "done" : ""} ${isCur ? "current" : ""}" data-day="${d.day}">
                   <div class="day-top">
-                    <strong>Day ${d.day}</strong>
+                    <div class="day-top-left">
+                      <button
+                        type="button"
+                        class="day-check-btn ${isDone ? "checked" : ""}"
+                        data-check-day="${d.day}"
+                        aria-label="勾選或取消 Day ${d.day} 完成狀態"
+                        aria-pressed="${isDone}"
+                        title="${isDone ? "點擊取消完成標記" : "點擊直接勾選為已完成"}"
+                      >
+                        <span class="day-check-box">${isDone ? "✓" : ""}</span>
+                      </button>
+                      <strong>Day ${d.day}</strong>
+                    </div>
                     <span class="badge ${d.type === "總考" ? "danger" : d.type === "週考" ? "warning" : ""}">${d.type}</span>
                   </div>
                   <div class="day-title">${d.title}</div>
-                  <div class="day-meta">${info ? `✓ 已過關（${info.score} 分）` : "點擊開始 30 分鐘學習與小考"}</div>
+                  <div class="day-meta ${isDone ? "done-text" : ""}">${isDone ? formatCompletionText(info) : "點擊上課・左上角可直接勾選完成"}</div>
                 </div>
               `;
             }).join("")}
@@ -490,9 +594,51 @@
       `;
     }).join("");
 
-    root.querySelectorAll(".day-card").forEach(card => {
-      card.addEventListener("click", () => navigate("lesson", { day: Number(card.dataset.day) }));
+    root.innerHTML = `
+      <div class="schedule-toolbar">
+        <div class="schedule-hint">
+          💡 <strong>自由跳課模式：</strong>可跳著挑任何一天上課，點擊卡片左上角 <strong>勾選框</strong> 即可直接標記／取消「已完成」（目前完成 <strong>${totalDone} / 56</strong> 堂）。
+        </div>
+        <div class="filter-group">
+          <button type="button" class="filter-btn ${scheduleFilter === "all" ? "active" : ""}" data-sched-filter="all">全部 (56)</button>
+          <button type="button" class="filter-btn ${scheduleFilter === "todo" ? "active" : ""}" data-sched-filter="todo">未完成 (${totalTodo})</button>
+          <button type="button" class="filter-btn ${scheduleFilter === "done" ? "active" : ""}" data-sched-filter="done">已完成 (${totalDone})</button>
+        </div>
+      </div>
+      ${weeksHtml || `
+        <div class="card" style="text-align:center;padding:32px;">
+          <h3 style="margin:0 0 6px;">${scheduleFilter === "done" ? "目前尚無已勾選完成的課程" : "🎉 恭喜！56 天課程已全數完成！"}</h3>
+          <p style="font-size:13px;color:var(--muted);margin:0;">可切換右上角篩選按鈕查看全部課程。</p>
+        </div>
+      `}
+    `;
+
+    root.querySelectorAll("[data-sched-filter]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        scheduleFilter = btn.dataset.schedFilter;
+        renderSchedule(root);
+      });
     });
+
+    root.querySelectorAll("[data-check-day]").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleDayComplete(Number(btn.dataset.checkDay));
+        renderSchedule(root);
+      });
+    });
+
+    root.querySelectorAll(".day-card").forEach(card => {
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("[data-check-day]")) return;
+        navigate("lesson", { day: Number(card.dataset.day) });
+      });
+    });
+
+    if (scrollWeek) {
+      const targetEl = root.querySelector(`#schedule-week-${scrollWeek}`);
+      if (targetEl) targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
 
   // =========================================================================

@@ -337,6 +337,76 @@ body {
   align-items: center;
   justify-content: space-between;
   font-size: 12px;
+  gap: 8px;
+}
+
+.day-top-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.day-check-btn {
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 4px;
+  margin: -4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.day-check-btn:hover {
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.day-check-btn:active {
+  transform: scale(0.92);
+}
+
+.day-check-box {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 2px solid var(--muted);
+  background: var(--surface-2);
+  color: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.day-check-btn:hover .day-check-box,
+.check-pill-btn:hover .day-check-box {
+  border-color: var(--primary);
+}
+
+.day-check-btn.checked .day-check-box,
+.check-pill-btn.is-done .day-check-box {
+  background: var(--success);
+  border-color: var(--success);
+  color: #ffffff;
+}
+
+.check-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.check-pill-btn.is-done {
+  border-color: color-mix(in srgb, var(--success) 60%, transparent);
+  background: color-mix(in srgb, var(--success) 14%, var(--surface));
+  color: var(--success);
 }
 
 .day-title {
@@ -347,6 +417,73 @@ body {
 .day-meta {
   font-size: 12px;
   color: var(--muted);
+}
+
+.day-meta.done-text {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.schedule-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-bottom: 18px;
+}
+
+.schedule-hint {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.filter-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.filter-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.filter-btn:hover {
+  border-color: var(--primary);
+}
+
+.filter-btn.active {
+  background: var(--primary);
+  color: #0f172a;
+  border-color: var(--primary);
+}
+
+body.light .filter-btn.active {
+  color: #ffffff;
+}
+
+.day-jump-select {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  max-width: 230px;
+  cursor: pointer;
 }
 
 /* Lesson & Quiz Split */
