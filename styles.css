@@ -673,6 +673,265 @@ body.light .filter-btn.active {
   border-color: var(--success);
 }
 
+/* Practical Workbench Simulators */
+.sim-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sim-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sim-stepper {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sim-step-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sim-step-pill:hover {
+  border-color: var(--primary);
+  color: var(--text);
+}
+
+.sim-step-pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #0f172a;
+}
+
+body.light .sim-step-pill.active {
+  color: #ffffff;
+}
+
+.sim-step-pill.done {
+  border-color: color-mix(in srgb, var(--success) 60%, transparent);
+  background: color-mix(in srgb, var(--success) 14%, var(--surface));
+  color: var(--success);
+}
+
+.ppe-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+.ppe-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.ppe-chip {
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.ppe-chip:hover {
+  border-color: var(--primary);
+}
+
+.ppe-chip.active {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 20%, var(--surface));
+  color: var(--primary);
+}
+
+.ppe-chip.ok {
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 18%, var(--surface));
+  color: var(--success);
+}
+
+.bench-canvas {
+  background: radial-gradient(circle at 50% 25%, color-mix(in srgb, var(--primary) 7%, var(--surface)), var(--surface));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  overflow-x: auto;
+  position: relative;
+}
+
+.sim-console {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sim-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ctrl-btn {
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.ctrl-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.ctrl-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ctrl-btn.on {
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 18%, var(--surface));
+  color: var(--success);
+}
+
+.ctrl-btn.hot {
+  border-color: #f97316;
+  background: color-mix(in srgb, #f97316 20%, var(--surface));
+  color: #fb923c;
+}
+
+.ctrl-btn.report {
+  border-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 18%, var(--surface));
+  color: var(--warning);
+}
+
+.sim-toast {
+  padding: 10px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  border-left: 4px solid var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface-2));
+}
+
+.sim-toast.ok {
+  border-left-color: var(--success);
+  background: color-mix(in srgb, var(--success) 12%, var(--surface-2));
+}
+
+.sim-toast.err {
+  border-left-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, var(--surface-2));
+}
+
+.sim-toast.warn {
+  border-left-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 14%, var(--surface-2));
+}
+
+.meter-lcd {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  background: #0b1320;
+  color: #38bdf8;
+  border: 2px solid #334155;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.probe-log {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 150px;
+  overflow-y: auto;
+  font-size: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+@keyframes flameFlicker {
+  0%, 100% { transform: scaleX(1) scaleY(1); opacity: 0.92; }
+  50% { transform: scaleX(1.09) scaleY(0.94); opacity: 1; }
+}
+
+@keyframes flowDash {
+  to { stroke-dashoffset: -24; }
+}
+
+@keyframes vibShake {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-0.8px, 0.6px); }
+  75% { transform: translate(0.8px, -0.6px); }
+}
+
+.anim-flame {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: flameFlicker 0.18s ease-in-out infinite;
+}
+
+.anim-flow {
+  stroke-dasharray: 6 6;
+  animation: flowDash 0.7s linear infinite;
+}
+
+.anim-flow-fast {
+  stroke-dasharray: 5 5;
+  animation: flowDash 0.35s linear infinite;
+}
+
+.anim-vib {
+  animation: vibShake 0.14s linear infinite;
+}
+
 /* Responsive */
 @media (max-width: 900px) {
   .layout {

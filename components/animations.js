@@ -7,6 +7,9 @@ window.HVACVisuals = (function () {
       cancelAnimationFrame(activeAnimFrame);
       activeAnimFrame = null;
     }
+    if (window.HVACPracticalSim && window.HVACPracticalSim.clearSimTimers) {
+      window.HVACPracticalSim.clearSimTimers();
+    }
   }
 
   // =========================================================================
@@ -297,300 +300,21 @@ window.HVACVisuals = (function () {
   }
 
   // =========================================================================
-  // 4. 術科【丙一站】電冰箱系統處理互動模擬器
+  // 4~6. 術科三站（丙一／丙二／丙三）全真設備動畫互動模擬器（由 practical_sim.js 提供）
   // =========================================================================
   function renderStation1(container) {
     stopAnimations();
-    const STAGES = [
-      {
-        step: "步驟 1：入場服裝與銲接前防護",
-        prompt: "準備開始進行 1/4 吋銅管擴口與銲接作業，你應該穿戴哪些防護具？",
-        options: [
-          { text: "安全帽 ＋ 長袖長褲包鞋 ＋ 濾光護目鏡 ＋ 棉/皮手套", ok: true, msg: "完全正確！銲接作業務必配戴濾光護目鏡與棉/皮手套。" },
-          { text: "安全帽 ＋ 短袖 ＋ 防凍手套 ＋ 平光護目鏡", ok: false, major: true, msg: "重大缺點！禁止穿短袖，且銲接必須用濾光鏡與棉/皮手套（防凍手套是冷媒作業用）。" },
-          { text: "只戴安全帽，不戴手套比較好拿銲條", ok: false, major: true, msg: "重大缺點！未依規定配戴護具會被記警告甚至直接不及格。" }
-        ]
-      },
-      {
-        step: "步驟 2：充氮銲接與手控閥斷熱",
-        prompt: "準備銲接連接手控閥的銅管，下列哪一項操作完全符合丙一站標準？",
-        options: [
-          { text: "直接開大火快速銲完，不需要開氮氣", ok: false, major: true, msg: "重大缺點！丙一站未實施充氮銲接直接判定不及格！" },
-          { text: "手控閥以濕布包覆斷熱，開啟氮氣流量 3～5 L/min，點火先開乙炔、熄火先關乙炔再關氧氣", ok: true, msg: "太棒了！斷熱＋充氮 3～5 L/min＋安全點熄火全部到位！" },
-          { text: "把氮氣開到 30 L/min 最大量再銲接", ok: false, major: false, msg: "一般缺點！氮氣流量過大會吹破熔池造成砂孔漏氣，應維持 3～5 L/min。" }
-        ]
-      },
-      {
-        step: "步驟 3：加壓探漏與站壓報備",
-        prompt: "銲接冷卻後要進行系統加壓探漏，正確做法為何？",
-        options: [
-          { text: "用氧氣加壓至 8 kgf/cm²G 測試", ok: false, major: true, msg: "極度危險重大缺點！氧氣遇冷凍油會爆炸，永遠只能用乾燥氮氣！" },
-          { text: "以乾燥氮氣加壓至 8 kgf/cm²G (±10%)，舉手向監評報備站壓，肥皂水探漏 3 分鐘無漏後再報備", ok: true, msg: "完全正確！加壓數值正確且有做到前後向監評人員報備。" },
-          { text: "加壓至 8 kgf/cm²G 自己看 3 分鐘沒漏就直接洩壓，不用吵監評", ok: false, major: true, msg: "重大缺點！未依規定向監評人員報備直接不及格！" }
-        ]
-      },
-      {
-        step: "步驟 4：抽真空與站空",
-        prompt: "高低壓同時抽真空滿 3 分鐘，真空計達 75 cmHg，接下來如何停止真空泵並站空？",
-        options: [
-          { text: "先拔真空泵插頭，再關複合錶高低壓閥", ok: false, major: true, msg: "重大缺點！先關泵會導致真空泵油與空氣倒吸入系統！" },
-          { text: "先關閉複合錶高低壓閥，再關閉真空泵電源；向監評報備站空 3 分鐘確認真空度 ≥ 74 cmHg", ok: true, msg: "標準滿分動作！完全避免空氣倒吸。" }
-        ]
-      },
-      {
-        step: "步驟 5：冷媒充填與起機運轉（40 分鐘紅線）",
-        prompt: "準備接上冷媒鋼瓶破空送電並充填冷媒，這時要記得做什麼？",
-        options: [
-          { text: "換戴「平光護目鏡＋防凍手套」，黃色管趕空氣後破空，報備送電起機，充填冷媒使冷凍室降至 -15°C 以下並記錄數據報驗", ok: true, msg: "滿分！護具切換、趕空氣、報備送電、-15°C 達標全部正確！" },
-          { text: "繼續戴著黑黑的濾光鏡與棉手套直接開冷媒灌入", ok: false, major: true, msg: "重大缺點！冷媒作業必須換戴平光護目鏡與防凍手套防凍傷！" }
-        ]
-      },
-      {
-        step: "步驟 6：封管作業與復原",
-        prompt: "監評驗收完運轉數據後，進入最後的封管作業，正確流程為？",
-        options: [
-          { text: "在壓縮機運轉中直接用 2 支封管鉗同時夾扁銲死", ok: false, major: true, msg: "重大缺點！必須在「停機狀態」封管，且規定不可同時使用 2 支封管鉗！" },
-          { text: "先停機，於指定處夾管封管銲接（限用 1 支封管鉗、記得換回銲接護具），肥皂水確認不漏後繳表復原", ok: true, msg: "恭喜！丙一站全流程 0 失誤完成！" }
-        ]
-      }
-    ];
-
-    let idx = 0;
-    let majors = 0;
-    let minors = 0;
-    let feedback = "";
-
-    function draw() {
-      if (idx >= STAGES.length) {
-        const passed = majors === 0 && minors < 3;
-        container.innerHTML = `
-          <div class="svg-box">
-            <h3 style="margin-top:0;">丙一站模擬考結果：${passed ? '<span style="color:var(--success)">★ 合格通關！</span>' : '<span style="color:var(--danger)">✗ 不及格（請再練習）</span>'}</h3>
-            <p>重大缺點：<strong>${majors}</strong> 項（必須為 0）｜一般缺點：<strong>${minors}</strong> 項（須小於 3）</p>
-            <div class="callout ${passed ? "" : "warn"}">${passed ? "你已經完全掌握丙一站的護具切換、充氮、報備、抽真空與封管紅線！" : "考場只要出現 1 項重大缺點就會直接出局，建議立刻再演練一次把紅線記牢！"}</div>
-            <button id="s1Reset" class="btn primary">重新模擬丙一站</button>
-          </div>
-        `;
-        container.querySelector("#s1Reset").addEventListener("click", () => { idx = 0; majors = 0; minors = 0; feedback = ""; draw(); });
-        return;
-      }
-
-      const st = STAGES[idx];
-      container.innerHTML = `
-        <div class="svg-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-            <span class="badge primary">丙一站・電冰箱系統處理（${idx + 1} / ${STAGES.length}）</span>
-            <span style="font-size:12px;">重大缺點：<strong style="color:${majors ? "var(--danger)" : "var(--success)"}">${majors}</strong>｜一般缺點：<strong>${minors}</strong></span>
-          </div>
-          <div style="font-size:15px;font-weight:700;margin-bottom:4px;">${st.step}</div>
-          <div style="font-size:13px;color:var(--muted);margin-bottom:12px;">${st.prompt}</div>
-          <div class="q-options">
-            ${st.options.map((o, i) => `<button class="q-opt s1-opt" data-i="${i}">${String.fromCharCode(65 + i)}. ${o.text}</button>`).join("")}
-          </div>
-          ${feedback ? `<div class="callout warn" style="margin-top:10px;margin-bottom:0;">${feedback}</div>` : ""}
-        </div>
-      `;
-
-      container.querySelectorAll(".s1-opt").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const opt = st.options[Number(btn.dataset.i)];
-          if (opt.ok) {
-            feedback = "";
-            idx++;
-            draw();
-          } else {
-            if (opt.major) majors++;
-            else minors++;
-            feedback = `<strong>${opt.major ? "⚠ 重大缺點" : "⚠ 一般缺點"}：</strong>${opt.msg}`;
-            draw();
-          }
-        });
-      });
-    }
-    draw();
+    return window.HVACPracticalSim.renderStation1(container);
   }
 
-  // =========================================================================
-  // 5. 術科【丙二站】分離式空調機端子台接線模擬器
-  // =========================================================================
   function renderStation2(container) {
     stopAnimations();
-    const terms = [
-      { id: "1", label: "端子 1 (L 火線)", color: "#ef4444" },
-      { id: "2", label: "端子 2 (N 中性線)", color: "#38bdf8" },
-      { id: "3", label: "端子 3 (S 信號線)", color: "#f59e0b" },
-      { id: "G", label: "端子 G (接地線)", color: "#22c55e" }
-    ];
-    let selectedIn = null;
-    let wires = {}; // inId -> outId
-
-    function draw() {
-      const wiredCount = Object.keys(wires).length;
-      const allCorrect = wiredCount === 4 && terms.every(t => wires[t.id] === t.id);
-
-      container.innerHTML = `
-        <div class="svg-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
-            <span class="badge primary">丙二站・分離式冷氣室內外機配線模擬</span>
-            <button id="s2Clear" class="btn sm">清除重接</button>
-          </div>
-          <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">
-            操作方式：先點選左側「室內機端子」，再點選右側對應的「室外機端子」完成接線（考場規定須壓接 Y/O 型端子並依編號對應）。
-          </div>
-          <div class="terminal-grid">
-            <div class="terminal-col">
-              <div style="font-size:12px;font-weight:700;text-align:center;color:var(--primary);">室內機端子台</div>
-              ${terms.map(t => `
-                <button class="term-btn in-term ${selectedIn === t.id ? "active" : ""} ${wires[t.id] ? "wired" : ""}" data-id="${t.id}">
-                  <span>${t.label}</span>
-                  <span style="font-size:11px;color:var(--muted);">${wires[t.id] ? "→ " + wires[t.id] : ""}</span>
-                </button>
-              `).join("")}
-            </div>
-            <div style="text-align:center;font-size:12px;color:var(--muted);">
-              ${wiredCount}/4 條已連接<br/>
-              <div style="margin-top:8px;">
-                ${Object.entries(wires).map(([k, v]) => `
-                  <div style="font-weight:700;color:${k === v ? "var(--success)" : "var(--danger)"};">
-                    室內 ${k} ━━━ 室外 ${v} ${k === v ? "✓" : "✗ 接反"}
-                  </div>
-                `).join("")}
-              </div>
-            </div>
-            <div class="terminal-col">
-              <div style="font-size:12px;font-weight:700;text-align:center;color:#f59e0b;">室外機端子台</div>
-              ${[terms[2], terms[0], terms[3], terms[1]].map(t => `
-                <button class="term-btn out-term" data-id="${t.id}">
-                  <span>室外 ${t.label}</span>
-                </button>
-              `).join("")}
-            </div>
-          </div>
-          <div class="callout ${allCorrect ? "" : "warn"}" style="margin-top:12px;margin-bottom:0;">
-            ${allCorrect
-              ? '<strong style="color:var(--success)">★ 丙二站配線 100% 正確！</strong> 記得提醒：開啟室外機閥門時，使用六角扳手先微開二通閥確認再全開二通與三通閥，並確實包覆保溫材。'
-              : (wiredCount === 4 ? '<strong style="color:var(--danger)">✗ 接線有誤！</strong> 室內外機端子編號必須 1對1、2對2、3對3、G對G，接反會燒毀機板或無法啟動。' : '請完成全部 4 條端子配線（含接地線）。')}
-          </div>
-        </div>
-      `;
-
-      container.querySelector("#s2Clear").addEventListener("click", () => { selectedIn = null; wires = {}; draw(); });
-      container.querySelectorAll(".in-term").forEach(b => b.addEventListener("click", () => { selectedIn = b.dataset.id; draw(); }));
-      container.querySelectorAll(".out-term").forEach(b => b.addEventListener("click", () => {
-        if (!selectedIn) return;
-        wires[selectedIn] = b.dataset.id;
-        selectedIn = null;
-        draw();
-      }));
-    }
-    draw();
+    return window.HVACPracticalSim.renderStation2(container);
   }
 
-  // =========================================================================
-  // 6. 術科【丙三站】電冰箱及窗型空調機故障診斷模擬器
-  // =========================================================================
   function renderStation3(container) {
     stopAnimations();
-    const CASES = [
-      {
-        machine: "電冰箱（單門）",
-        symptom: "插電後箱內燈有亮，但壓縮機完全沒有聲音也沒有啟動。",
-        meter: "斷電量測：壓縮機 C-R = 5Ω、C-S = 11Ω、S-R = 16Ω（正常）；過載保護器兩端 = 0Ω（導通）；溫控器轉到最強冷，量兩端電阻 = ∞ Ω（開路）。",
-        opts: ["壓縮機線圈燒毀", "過載保護器斷路", "溫度開關（溫控器 TH）開路故障", "冷媒漏光"],
-        ans: 2,
-        exp: "壓縮機與過載保護器電阻皆正常，唯獨溫控器開到最強冷仍呈現 ∞ Ω（斷路），故電源無法送到壓縮機。"
-      },
-      {
-        machine: "電冰箱（單門）",
-        symptom: "插電後壓縮機發出「嗡嗡」聲，約 5 秒後聽到「咔嗒」一聲停機，過幾分鐘又重複一次。",
-        meter: "送電鉤錶量運轉瞬間電流飆到 7.5A（額定僅 1.2A）後跳脫；斷電量壓縮機 C-R-S 電阻正常，但搖晃 PTC 起動器內部有碎裂聲且量兩端為 ∞ Ω。",
-        opts: ["溫控器故障", "PTC 起動器斷路故障", "蒸發器結霜", "電源線斷線"],
-        ans: 1,
-        exp: "PTC 起動器斷路使啟動繞組（S）無法通電，壓縮機無法啟動產生堵轉大電流，導致過載保護器跳脫發出咔嗒聲。"
-      },
-      {
-        machine: "窗型空調機",
-        symptom: "選擇開關切到「送風」風扇正常運轉；切到「強冷」時風扇有轉，但完全不冷、室外側沒熱風。",
-        meter: "送電量壓縮機運轉電容拆下放電後，用 R×1k 檔量測指針完全不動停在 ∞ Ω；壓縮機線圈與溫控器皆導通正常。",
-        opts: ["風扇馬達燒毀", "壓縮機運轉電容器開路失效", "選擇開關壞掉", "濾網太髒"],
-        ans: 1,
-        exp: "電容器量測指針完全不動停在 ∞ Ω 代表內部開路失效，導致壓縮機無法獲得啟動轉矩。"
-      },
-      {
-        machine: "窗型空調機",
-        symptom: "壓縮機與風扇都有正常運轉，但出風口完全不冷（室溫 29°C、出風 28°C）。",
-        meter: "鉤錶量壓縮機運轉電流僅為額定電流的 40%，複合錶顯示高壓偏低、低壓偏高（高低壓幾乎無壓差）。",
-        opts: ["冷凝器太髒", "冷媒充填過多", "壓縮機閥片損壞（失壓／壓縮不良）", "溫控器開路"],
-        ans: 2,
-        exp: "高壓上不去、低壓下不來且電流偏低，是典型的「壓縮機內部閥片損壞（失壓）」。"
-      },
-      {
-        machine: "電冰箱（單門）",
-        symptom: "一插上電，配電盤的漏電斷路器立刻跳脫！",
-        meter: "斷電用高阻計（及 R×10k 檔）量測壓縮機 C 腳與壓縮機金屬外殼之間，電阻值顯示 0 Ω。",
-        opts: ["壓縮機線圈對地短路（漏電）", "冷媒不足", "毛細管阻塞", "門磁條漏冷"],
-        ans: 0,
-        exp: "線圈與金屬外殼之間應該完全絕緣（∞ Ω），量出 0 Ω 表示線圈絕緣破壞對地短路漏電。"
-      }
-    ];
-
-    let cIdx = 0;
-    let score = 0;
-    let picked = null;
-
-    function draw() {
-      if (cIdx >= CASES.length) {
-        const pct = Math.round((score / CASES.length) * 100);
-        container.innerHTML = `
-          <div class="svg-box">
-            <h3 style="margin-top:0;">丙三站故障診斷結果：${score} / ${CASES.length} 題（${pct}%） ${pct >= 80 ? '<span style="color:var(--success)">★ 過關！</span>' : '<span style="color:var(--warning)">再練習一次！</span>'}</h3>
-            <button id="s3Reset" class="btn primary">重新挑戰丙三站 5 題</button>
-          </div>
-        `;
-        container.querySelector("#s3Reset").addEventListener("click", () => { cIdx = 0; score = 0; picked = null; draw(); });
-        return;
-      }
-
-      const cs = CASES[cIdx];
-      container.innerHTML = `
-        <div class="svg-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-            <span class="badge primary">丙三站・故障診斷實戰（第 ${cIdx + 1} / ${CASES.length} 台：${cs.machine}）</span>
-            <span style="font-size:12px;">目前答對：<strong>${score}</strong> 題</span>
-          </div>
-          <div style="font-size:13px;margin-bottom:6px;"><strong>故障現象：</strong>${cs.symptom}</div>
-          <div class="callout" style="margin:8px 0 12px;"><strong>儀錶量測數據：</strong>${cs.meter}</div>
-          <div class="q-options">
-            ${cs.opts.map((o, i) => {
-              let cls = "q-opt s3-opt";
-              if (picked !== null) {
-                if (i === cs.ans) cls += " correct";
-                else if (i === picked) cls += " wrong";
-              }
-              return `<button class="${cls}" data-i="${i}" ${picked !== null ? "disabled" : ""}>${String.fromCharCode(65 + i)}. ${o}</button>`;
-            }).join("")}
-          </div>
-          ${picked !== null ? `
-            <div class="q-exp" style="color:var(--text);">
-              <strong>${picked === cs.ans ? "✓ 診斷正確！" : "✗ 診斷錯誤！"}</strong> ${cs.exp}
-              <div style="margin-top:8px;"><button id="s3Next" class="btn sm primary">${cIdx + 1 < CASES.length ? "下一台機器 →" : "查看成績"}</button></div>
-            </div>
-          ` : ""}
-        </div>
-      `;
-
-      container.querySelectorAll(".s3-opt").forEach(b => {
-        b.addEventListener("click", () => {
-          picked = Number(b.dataset.i);
-          if (picked === cs.ans) score++;
-          draw();
-        });
-      });
-
-      const nextBtn = container.querySelector("#s3Next");
-      if (nextBtn) nextBtn.addEventListener("click", () => { cIdx++; picked = null; draw(); });
-    }
-    draw();
+    return window.HVACPracticalSim.renderStation3(container);
   }
 
   function renderByKey(key, container) {
