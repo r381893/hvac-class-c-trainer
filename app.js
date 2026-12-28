@@ -385,9 +385,9 @@
 
         <!-- Right: Daily Quiz -->
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
             <h3 style="margin:0;">✍️ 今日隨堂小考（${questions.length} 題）</h3>
-            <span class="badge">80 分自動打卡／亦可上方手動勾選</span>
+            <span class="badge">考完交卷自動完成／亦可手動勾選</span>
           </div>
           <div id="dailyQuizMount"></div>
         </div>
@@ -421,18 +421,17 @@
 
     const quizMount = root.querySelector("#dailyQuizMount");
     mountQuiz(quizMount, questions, {
+      autoCompleteOnSubmit: true,
       onSubmit(scorePct) {
         const prev = state.completedDays[String(day.day)];
-        if (scorePct >= 80 || prev) {
-          const prevScore = prev && typeof prev.score === "number" ? prev.score : null;
-          state.completedDays[String(day.day)] = {
-            ...prev,
-            score: prevScore !== null ? Math.max(prevScore, scorePct) : scorePct,
-            date: new Date().toLocaleDateString("zh-TW")
-          };
-          saveState();
-          refreshLessonHeaderState();
-        }
+        const prevScore = prev && typeof prev.score === "number" ? prev.score : null;
+        state.completedDays[String(day.day)] = {
+          ...prev,
+          score: prevScore !== null ? Math.max(prevScore, scorePct) : scorePct,
+          date: new Date().toLocaleDateString("zh-TW")
+        };
+        saveState();
+        refreshLessonHeaderState();
       },
       footerExtra: day.day < 56 ? `<button class="btn primary" id="unlockNextBtn">前往 Day ${day.day + 1} →</button>` : ""
     });
@@ -462,7 +461,11 @@
         ${submitted ? `
           <div class="callout ${pct >= 80 ? "" : "warn"}" style="margin-top:0;">
             <strong>本次成績：${correctCount} / ${questions.length} 題（${pct} 分）</strong>
-            ${pct >= 80 ? "🎉 恭喜過關！已自動記錄進度！" : "⚠ 錯題已自動收入「自動錯題本」，建議看詳解後再考一次！"}
+            ${pct >= 80
+              ? (options.autoCompleteOnSubmit ? "🎉 恭喜過關！已自動幫您勾選本堂課完成！" : "🎉 恭喜過關！表現很棒！")
+              : (options.autoCompleteOnSubmit
+                  ? "✓ 已自動幫您勾選本堂課完成！（錯題已收入「自動錯題本」，之後可隨時重考刷高分）"
+                  : "⚠ 錯題已自動收入「自動錯題本」，建議看詳解後再考一次！")}
           </div>
         ` : ""}
 
